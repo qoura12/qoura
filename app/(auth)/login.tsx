@@ -8,41 +8,63 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout } from '@/src/constants/theme';
 import { Language, useBookings } from '@/src/store/BookingContext';
+import { useAppTranslation } from '@/src/hooks/useAppTranslation';
+import { AppText as Text, AppTextInput as TextInput } from '@/src/components/AppText';
 
 const languages: Language[] = ['English', 'العربية', 'Deutsch', 'Русский'];
 
 export default function LoginScreen() {
-  const { language, setLanguage, signIn, continueAsGuest } = useBookings();
+  const { language, setLanguage, signIn, register, continueAsGuest, apiError } = useBookings();
+  const { t, textDirection } = useAppTranslation();
+  const [name, setName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = () => {
-    if (!identifier.trim() || !password.trim()) {
-      setNotice('Please enter your email/phone and password, or continue as guest.');
+  const handleLogin = async () => {
+    if ((isRegistering && !name.trim()) || !identifier.trim() || !password.trim()) {
+      setNotice(t.loginMissingFields);
       return;
     }
+    setSubmitting(true);
     setNotice(null);
-    signIn(identifier);
-    router.replace('/(tabs)');
+    try {
+      if (isRegistering) {
+        await register(name, identifier, password);
+      } else {
+        await signIn(identifier, password);
+      }
+      router.replace('/(tabs)');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.apiActionFailed);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleGuest = () => {
+  const handleGuest = async () => {
+    setSubmitting(true);
     setNotice(null);
-    continueAsGuest();
-    router.replace('/(tabs)');
+    try {
+      await continueAsGuest();
+      router.replace('/(tabs)');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.apiActionFailed);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { direction: textDirection }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -60,10 +82,10 @@ export default function LoginScreen() {
               resizeMode="contain"
             />
             <Text style={styles.brand}>Qoura</Text>
-            <Text style={styles.subtitle}>Your guide to Hurghada &amp; Sharm El-Sheikh</Text>
+            <Text style={styles.subtitle}>{t.loginSubtitle}</Text>
           </View>
 
-          <Text style={styles.sectionLabel}>Language</Text>
+          <Text style={styles.sectionLabel}>{t.languageLabel}</Text>
           <View style={styles.languageGrid}>
             {languages.map((item) => {
               const active = language === item;
@@ -79,16 +101,27 @@ export default function LoginScreen() {
             })}
           </View>
 
+          {isRegistering ? (
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={t.fullNameLabel}
+              placeholderTextColor={colors.muted}
+              autoCapitalize="words"
+              style={[styles.input, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
+            />
+          ) : null}
           <TextInput
             value={identifier}
             onChangeText={(val) => {
               setIdentifier(val);
               if (notice) setNotice(null);
             }}
-            placeholder="Email or phone"
+            placeholder={t.emailOrPhone}
             placeholderTextColor={colors.muted}
             autoCapitalize="none"
-            style={styles.input}
+            keyboardType="email-address"
+            style={[styles.input, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
           />
 
           <View style={styles.passwordWrap}>
@@ -98,10 +131,15 @@ export default function LoginScreen() {
                 setPassword(val);
                 if (notice) setNotice(null);
               }}
-              placeholder="Password"
+              placeholder={t.password}
               placeholderTextColor={colors.muted}
               secureTextEntry={!showPassword}
-              style={styles.passwordInput}
+              autoCapitalize="none"
+              autoComplete={isRegistering ? 'new-password' : 'current-password'}
+              style={[
+                styles.passwordInput,
+                { textAlign: textDirection === 'rtl' ? 'right' : 'left' },
+              ]}
             />
             <Pressable
               hitSlop={10}
@@ -116,28 +154,40 @@ export default function LoginScreen() {
             </Pressable>
           </View>
 
+          {isRegistering ? (
+            <Text style={styles.passwordHint}>{t.passwordRequirement}</Text>
+          ) : (
+            <Pressable onPress={() => setNotice(t.forgotPasswordNotice)} style={styles.forgotWrap}>
+              <Text style={styles.forgot}>{t.forgotPassword}</Text>
+            </Pressable>
+          )}
+
+          {notice || apiError ? (
+            <Text style={styles.notice}>{notice ?? apiError}</Text>
+          ) : null}
+
           <Pressable
-            onPress={() =>
-              setNotice('Password reset instructions can be sent once backend auth is connected.')
-            }
-            style={styles.forgotWrap}
+            disabled={submitting}
+            style={[styles.login, submitting && styles.disabled]}
+            onPress={handleLogin}
           >
-            <Text style={styles.forgot}>Forgot password?</Text>
+            <Text style={styles.loginText}>{isRegistering ? t.createAccount : t.logIn}</Text>
           </Pressable>
 
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-
-          <Pressable style={styles.login} onPress={handleLogin}>
-            <Text style={styles.loginText}>Log in</Text>
+          <Pressable disabled={submitting} style={styles.guest} onPress={handleGuest}>
+            <Text style={styles.guestText}>{t.continueAsGuest}</Text>
           </Pressable>
 
-          <Pressable style={styles.guest} onPress={handleGuest}>
-            <Text style={styles.guestText}>Continue as guest</Text>
-          </Pressable>
-
-          <Pressable onPress={handleGuest} style={styles.createWrap}>
+          <Pressable
+            onPress={() => {
+              setIsRegistering((current) => !current);
+              setNotice(null);
+            }}
+            style={styles.createWrap}
+          >
             <Text style={styles.create}>
-              New to Qoura? <Text style={styles.createBold}>Create account</Text>
+              {isRegistering ? t.alreadyHaveAccount : t.newToQoura}{' '}
+              {!isRegistering ? <Text style={styles.createBold}>{t.createAccount}</Text> : null}
             </Text>
           </Pressable>
         </ScrollView>
@@ -209,6 +259,7 @@ const styles = StyleSheet.create({
   },
   eyeButton: { padding: 6 },
   forgotWrap: { alignSelf: 'flex-end', marginTop: 10, marginBottom: 6 },
+  passwordHint: { color: colors.muted, fontSize: 12, marginTop: 7 },
   forgot: { color: colors.navy, fontWeight: '700', fontSize: 14 },
   notice: {
     color: colors.danger,
@@ -226,6 +277,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 16,
   },
+  disabled: { opacity: 0.6 },
   loginText: { color: colors.white, fontWeight: '800', fontSize: 17 },
   guest: {
     borderWidth: 1,

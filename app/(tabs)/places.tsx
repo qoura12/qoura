@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceCard } from '@/src/components/PlaceCard';
 import { colors, layout } from '@/src/constants/theme';
-import { places } from '@/src/data/places';
 import { useBookings } from '@/src/store/BookingContext';
+import { getCategoryLabel, getCityLabel, getPlaceTypeLabel } from '@/src/constants/i18n';
+import { useAppTranslation } from '@/src/hooks/useAppTranslation';
+import { placeTranslations } from '@/src/constants/placeTranslations';
+import { AppText as Text, AppTextInput as TextInput } from '@/src/components/AppText';
 
 const categories = ['All', 'Restaurants', 'Hotels', 'Activities'] as const;
 
@@ -17,9 +20,15 @@ export default function PlacesScreen() {
     setPlacesFilter: setFilter,
     placesQuery: query,
     setPlacesQuery: setQuery,
+    places,
   } = useBookings();
   const [topRatedOnly, setTopRatedOnly] = useState(false);
   const [openNowOnly, setOpenNowOnly] = useState(false);
+  const { t, language, textDirection } = useAppTranslation();
+
+  const selectCategory = (category: (typeof categories)[number]) => {
+    setFilter(category);
+  };
 
   const visiblePlaces = useMemo(
     () =>
@@ -28,16 +37,16 @@ export default function PlacesScreen() {
         const matchesCategory = filter === 'All' || place.category === filter;
         const matchesTopRated = !topRatedOnly || Number(place.rating) >= 4.7;
         const matchesOpen = !openNowOnly || place.isOpen;
-        const matchesQuery = `${place.name} ${place.type} ${place.area}`
+        const matchesQuery = `${place.name} ${place.type} ${getPlaceTypeLabel(place.type, t)} ${getCategoryLabel(place.category, t)} ${place.area} ${getCityLabel(place.city, t)} ${placeTranslations[language][place.id].description}`
           .toLowerCase()
           .includes(query.trim().toLowerCase());
         return matchesCategory && matchesTopRated && matchesOpen && matchesQuery;
       }),
-    [city, filter, openNowOnly, query, topRatedOnly]
+    [city, filter, language, openNowOnly, places, query, t, topRatedOnly]
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { direction: textDirection }]} edges={['top']}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
@@ -49,12 +58,18 @@ export default function PlacesScreen() {
             style={styles.back}
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
           >
-            <Ionicons name="chevron-back" size={22} color={colors.navy} />
+            <Ionicons
+              name={textDirection === 'rtl' ? 'chevron-forward' : 'chevron-back'}
+              size={22}
+              color={colors.navy}
+            />
           </Pressable>
-          <Text style={styles.title}>{filter === 'All' ? 'Places' : filter}</Text>
+          <Text style={styles.title}>
+            {filter === 'All' ? t.placesTitle : getCategoryLabel(filter, t)}
+          </Text>
         </View>
         <Text style={styles.subtitle}>
-          {city} · {visiblePlaces.length} places
+          {getCityLabel(city, t)} · {visiblePlaces.length} {t.placesCountSuffix}
         </Text>
 
         <View style={styles.searchWrap}>
@@ -62,9 +77,9 @@ export default function PlacesScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search places"
+            placeholder={t.searchPlacesPlaceholder}
             placeholderTextColor={colors.muted}
-            style={styles.search}
+            style={[styles.search, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
           />
           {query ? (
             <Pressable hitSlop={8} onPress={() => setQuery('')}>
@@ -73,35 +88,49 @@ export default function PlacesScreen() {
           ) : null}
         </View>
 
-        <View style={styles.filters}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t.placesTitle}
+          style={styles.categoryFilters}
+        >
           {categories.map((item) => {
             const active = filter === item;
             return (
               <Pressable
                 key={item}
-                onPress={() => setFilter(item)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                onPress={() => selectCategory(item)}
                 style={[styles.filter, active && styles.filterActive]}
               >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>{item}</Text>
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                  {getCategoryLabel(item, t)}
+                </Text>
               </Pressable>
             );
           })}
-          <Pressable
-            onPress={() => setTopRatedOnly((prev) => !prev)}
-            style={[styles.filter, topRatedOnly && styles.filterActive]}
-          >
-            <Text style={[styles.filterText, topRatedOnly && styles.filterTextActive]}>
-              Top rated
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setOpenNowOnly((prev) => !prev)}
-            style={[styles.filter, openNowOnly && styles.filterActive]}
-          >
-            <Text style={[styles.filterText, openNowOnly && styles.filterTextActive]}>
-              Open now
-            </Text>
-          </Pressable>
+        </View>
+        <View accessibilityLabel={t.filterTopRated} style={styles.additionalFilters}>
+          <View style={styles.toggleRow}>
+            <Text style={styles.toggleLabel}>{t.filterTopRated}</Text>
+            <Switch
+              value={topRatedOnly}
+              onValueChange={setTopRatedOnly}
+              accessibilityLabel={t.filterTopRated}
+              trackColor={{ false: colors.border, true: colors.softGreen }}
+              thumbColor={topRatedOnly ? colors.navy : colors.surface}
+            />
+          </View>
+          <View style={styles.toggleRow}>
+            <Text style={styles.toggleLabel}>{t.filterOpenNow}</Text>
+            <Switch
+              value={openNowOnly}
+              onValueChange={setOpenNowOnly}
+              accessibilityLabel={t.filterOpenNow}
+              trackColor={{ false: colors.border, true: colors.softGreen }}
+              thumbColor={openNowOnly ? colors.navy : colors.surface}
+            />
+          </View>
         </View>
 
         {visiblePlaces.length ? (
@@ -109,7 +138,7 @@ export default function PlacesScreen() {
         ) : (
           <View style={styles.empty}>
             <Ionicons name="search-outline" size={34} color={colors.muted} />
-            <Text style={styles.emptyText}>No places match your filters.</Text>
+            <Text style={styles.emptyText}>{t.noPlacesMatch}</Text>
           </View>
         )}
       </ScrollView>
@@ -143,7 +172,21 @@ const styles = StyleSheet.create({
   },
   searchIcon: { marginRight: 8 },
   search: { flex: 1, color: colors.text, fontSize: 14 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginBottom: 18 },
+  categoryFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  additionalFilters: { flexDirection: 'row', gap: 12, marginTop: 12, marginBottom: 18 },
+  toggleRow: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 12,
+    paddingRight: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+  },
+  toggleLabel: { color: colors.navy, fontWeight: '600', fontSize: 13 },
   filter: {
     borderWidth: 1,
     borderColor: colors.border,

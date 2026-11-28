@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout } from '@/src/constants/theme';
 import { Booking, BookingStatus, useBookings } from '@/src/store/BookingContext';
+import { useAppTranslation } from '@/src/hooks/useAppTranslation';
+import { AppText as Text } from '@/src/components/AppText';
 
 const statusStyles: Record<BookingStatus, { bg: string; fg: string }> = {
   Pending: { bg: colors.pendingBg, fg: colors.pendingText },
@@ -15,6 +17,7 @@ const statusStyles: Record<BookingStatus, { bg: string; fg: string }> = {
 
 export default function BookingsScreen() {
   const { bookings, cancelBooking } = useBookings();
+  const { t, textDirection } = useAppTranslation();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [voucher, setVoucher] = useState<Booking | null>(null);
 
@@ -23,9 +26,16 @@ export default function BookingsScreen() {
     [bookings, tab]
   );
 
-  const handleAction = (item: Booking) => {
+  const handleAction = async (item: Booking) => {
     if (item.status === 'Pending') {
-      cancelBooking(item.reference);
+      try {
+        await cancelBooking(item.reference);
+      } catch (error) {
+        Alert.alert(
+          t.myBookingsTitle,
+          error instanceof Error ? error.message : t.apiActionFailed
+        );
+      }
     } else if (item.status === 'Confirmed') {
       setVoucher(item);
     } else if (item.status === 'Declined') {
@@ -36,20 +46,26 @@ export default function BookingsScreen() {
   };
 
   const actionLabel = (status: BookingStatus) => {
-    if (status === 'Pending') return 'Cancel request';
-    if (status === 'Confirmed') return 'View voucher';
-    if (status === 'Declined') return 'Choose another date';
-    return 'View place';
+    if (status === 'Pending') return t.actionCancelRequest;
+    if (status === 'Confirmed') return t.actionViewVoucher;
+    if (status === 'Declined') return t.actionChooseDate;
+    return t.actionViewPlace;
   };
+  const statusLabel = (status: BookingStatus) => ({
+    Pending: t.statusPending,
+    Confirmed: t.statusConfirmed,
+    Declined: t.statusDeclined,
+    Cancelled: t.statusCancelled,
+  })[status];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { direction: textDirection }]} edges={['top']}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>My bookings</Text>
+        <Text style={styles.title}>{t.myBookingsTitle}</Text>
 
         <View style={styles.switch}>
           <Pressable
@@ -57,7 +73,7 @@ export default function BookingsScreen() {
             style={[styles.switchTab, tab === 'upcoming' && styles.switchTabActive]}
           >
             <Text style={tab === 'upcoming' ? styles.switchTextActive : styles.switchTextInactive}>
-              Upcoming
+              {t.upcoming}
             </Text>
           </Pressable>
           <Pressable
@@ -65,7 +81,7 @@ export default function BookingsScreen() {
             style={[styles.switchTab, tab === 'past' && styles.switchTabActive]}
           >
             <Text style={tab === 'past' ? styles.switchTextActive : styles.switchTextInactive}>
-              Past
+              {t.past}
             </Text>
           </Pressable>
         </View>
@@ -78,14 +94,16 @@ export default function BookingsScreen() {
                 <View style={styles.cardHeading}>
                   <Text style={styles.place}>{item.placeName}</Text>
                   <View style={[styles.status, { backgroundColor: pill.bg }]}>
-                    <Text style={[styles.statusText, { color: pill.fg }]}>{item.status}</Text>
+                    <Text style={[styles.statusText, { color: pill.fg }]}>
+                      {statusLabel(item.status)}
+                    </Text>
                   </View>
                 </View>
                 <Text style={styles.date}>
-                  {item.date} · {item.time} · {item.people} people
+                  {item.date} · {item.time} · {item.people} {t.peopleUnit}
                 </Text>
                 {item.status === 'Declined' ? (
-                  <Text style={styles.notice}>Fully booked on this date.</Text>
+                  <Text style={styles.notice}>{t.fullyBookedNotice}</Text>
                 ) : null}
                 <Pressable style={styles.action} onPress={() => handleAction(item)}>
                   <Text style={styles.actionText}>{actionLabel(item.status)}</Text>
@@ -96,7 +114,9 @@ export default function BookingsScreen() {
         ) : (
           <View style={styles.empty}>
             <Ionicons name="calendar-outline" size={38} color={colors.muted} />
-            <Text style={styles.emptyText}>No {tab} bookings.</Text>
+            <Text style={styles.emptyText}>
+              {tab === 'upcoming' ? t.noUpcomingBookings : t.noPastBookings}
+            </Text>
           </View>
         )}
       </ScrollView>
@@ -113,12 +133,12 @@ export default function BookingsScreen() {
               <Ionicons name="qr-code-outline" size={44} color={colors.navy} />
             </View>
             <Text style={styles.modalTitle}>{voucher?.placeName}</Text>
-            <Text style={styles.modalRef}>Reference: {voucher?.reference}</Text>
+            <Text style={styles.modalRef}>{t.referencePrefix} {voucher?.reference}</Text>
             <Text style={styles.modalMeta}>
-              {voucher?.date} · {voucher?.time} · {voucher?.people} people
+              {voucher?.date} · {voucher?.time} · {voucher?.people} {t.peopleUnit}
             </Text>
             <Pressable style={styles.modalButton} onPress={() => setVoucher(null)}>
-              <Text style={styles.modalButtonText}>Close voucher</Text>
+              <Text style={styles.modalButtonText}>{t.closeVoucher}</Text>
             </Pressable>
           </Pressable>
         </Pressable>

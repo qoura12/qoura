@@ -1,8 +1,18 @@
 export type City = 'Hurghada' | 'Sharm El-Sheikh';
 export type PlaceCategory = 'Restaurants' | 'Hotels' | 'Activities';
+export type PlaceId =
+  | 'blue-lagoon'
+  | 'al-sakia'
+  | 'mamma-mia'
+  | 'red-sea-snorkel'
+  | 'desert-quad'
+  | 'red-sea-hotel'
+  | 'naama-seafood'
+  | 'ras-mohammed'
+  | 'savoy-sharm';
 
 export type Place = {
-  id: string;
+  id: PlaceId;
   name: string;
   city: City;
   category: PlaceCategory;

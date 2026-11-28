@@ -1,14 +1,20 @@
 import { Link, Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors } from '@/src/constants/theme';
+import { translations } from '@/src/constants/i18n';
+import { useBookings } from '@/src/store/BookingContext';
+import { AppText as Text } from '@/src/components/AppText';
 
 export default function NotFoundScreen() {
+  const { language } = useBookings();
+  const t = translations[language];
+
   return (
     <>
-      <Stack.Screen options={{ title: 'Not found' }} />
+      <Stack.Screen options={{ title: t.notFoundTitle }} />
       <View style={styles.container}>
-        <Text style={styles.title}>This page could not be found.</Text>
-        <Link href="/" style={styles.link}>Return to home</Link>
+        <Text style={styles.title}>{t.notFoundTitle}</Text>
+        <Link href="/" style={styles.link}>{t.returnHome}</Link>
       </View>
     </>
   );

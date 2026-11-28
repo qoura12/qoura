@@ -1,38 +1,46 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout } from '@/src/constants/theme';
-import { formatPlacePrice, translations } from '@/src/constants/i18n';
-import { places } from '@/src/data/places';
+import {
+  formatPlacePrice,
+  getCityLabel,
+  getPlaceTypeLabel,
+  translations,
+} from '@/src/constants/i18n';
 import { useBookings } from '@/src/store/BookingContext';
+import { placeTranslations } from '@/src/constants/placeTranslations';
+import { AppText as Text } from '@/src/components/AppText';
 
 export default function PlaceDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { isFavorite, toggleFavorite, language, currency, places } = useBookings();
   const place = places.find((item) => item.id === id);
-  const { isFavorite, toggleFavorite, language, currency } = useBookings();
+  const t = translations[language];
+  const textDirection = language === 'العربية' ? 'rtl' : 'ltr';
 
   if (!place) {
     return (
       <SafeAreaView style={styles.missing}>
-        <Text style={styles.title}>Place not found</Text>
+        <Text style={styles.title}>{t.placeNotFound}</Text>
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.link}>Go back</Text>
+          <Text style={styles.link}>{t.goBack}</Text>
         </Pressable>
       </SafeAreaView>
     );
   }
 
   const saved = isFavorite(place.id);
-  const t = translations[language];
   const price = formatPlacePrice(place.priceEgp, place.priceUnit, currency, t);
+  const placeCopy = placeTranslations[language][place.id];
   const openInMaps = () => {
     const query = encodeURIComponent(`${place.name}, ${place.area}, ${place.city}, Egypt`);
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
   };
 
   return (
-    <SafeAreaView style={styles.page} edges={['bottom']}>
+    <SafeAreaView style={[styles.page, { direction: textDirection }]} edges={['bottom']}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
@@ -40,10 +48,24 @@ export default function PlaceDetailsScreen() {
       >
         <View style={[styles.hero, { backgroundColor: place.color }]}>
           <Pressable style={styles.back} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color={colors.navy} />
+            <Ionicons
+              name={textDirection === 'rtl' ? 'chevron-forward' : 'chevron-back'}
+              size={22}
+              color={colors.navy}
+            />
           </Pressable>
           <Ionicons name="image-outline" size={44} color={colors.placeholderIcon} />
-          <Pressable style={styles.favorite} onPress={() => toggleFavorite(place.id)}>
+          <Pressable
+            style={styles.favorite}
+            onPress={() =>
+              toggleFavorite(place.id).catch((error: unknown) =>
+                Alert.alert(
+                  t.favoritesTitle,
+                  error instanceof Error ? error.message : t.apiActionFailed
+                )
+              )
+            }
+          >
             <Ionicons
               name={saved ? 'heart' : 'heart-outline'}
               size={22}
@@ -51,7 +73,7 @@ export default function PlaceDetailsScreen() {
             />
           </Pressable>
           <View style={styles.captionPill}>
-            <Text style={styles.caption}>{place.caption}</Text>
+            <Text style={styles.caption}>{placeCopy.caption}</Text>
           </View>
         </View>
 
@@ -74,29 +96,33 @@ export default function PlaceDetailsScreen() {
           <View style={styles.metaRow}>
             <Ionicons name="star" size={14} color={colors.yellow} />
             <Text style={styles.meta}>
-              <Text style={styles.bold}>{place.rating}</Text> ({place.reviews} reviews) ·{' '}
-              {place.type} · {price}
+              <Text style={styles.bold}>{place.rating}</Text> ({place.reviews} {t.reviewsWord}) ·{' '}
+              {getPlaceTypeLabel(place.type, t)} · {price}
             </Text>
           </View>
-          <Text style={styles.description}>{place.description}</Text>
+          <Text style={styles.description}>{placeCopy.description}</Text>
 
           <View style={styles.infoRow}>
             <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Open today</Text>
+              <Text style={styles.infoLabel}>{t.openToday}</Text>
               <Text style={styles.bold}>{place.hours}</Text>
             </View>
             <Pressable style={styles.infoCard} onPress={openInMaps}>
               <Text style={styles.infoLabel}>
-                {place.area}, {place.city}
+                {place.area}, {getCityLabel(place.city, t)}
               </Text>
               <View style={styles.mapLinkRow}>
-                <Text style={styles.bold}>Open in Maps</Text>
-                <Ionicons name="chevron-forward" size={15} color={colors.navy} />
+                <Text style={styles.bold}>{t.openInMaps}</Text>
+                <Ionicons
+                  name={textDirection === 'rtl' ? 'chevron-back' : 'chevron-forward'}
+                  size={15}
+                  color={colors.navy}
+                />
               </View>
             </Pressable>
           </View>
 
-          <Text style={styles.section}>Reviews</Text>
+          <Text style={styles.section}>{t.reviewsTitle}</Text>
           <View style={styles.review}>
             <View style={styles.reviewHeader}>
               <Text style={styles.bold}>{place.reviewAuthor}</Text>
@@ -115,7 +141,7 @@ export default function PlaceDetailsScreen() {
           style={styles.bookButton}
           onPress={() => router.push({ pathname: '/booking/request', params: { id: place.id } })}
         >
-          <Text style={styles.bookText}>Request booking</Text>
+          <Text style={styles.bookText}>{t.requestBooking}</Text>
         </Pressable>
       </View>
     </SafeAreaView>

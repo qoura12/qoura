@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceCard } from '@/src/components/PlaceCard';
 import { colors, layout } from '@/src/constants/theme';
-import { places } from '@/src/data/places';
 import { useBookings } from '@/src/store/BookingContext';
+import { getCategoryLabel } from '@/src/constants/i18n';
+import { useAppTranslation } from '@/src/hooks/useAppTranslation';
+import { AppText as Text } from '@/src/components/AppText';
 
 const categories = ['All', 'Restaurants', 'Hotels', 'Activities'] as const;
 
 export default function SavedScreen() {
-  const { favoriteIds } = useBookings();
+  const { favoriteIds, places } = useBookings();
+  const { t, textDirection } = useAppTranslation();
   const [filter, setFilter] = useState<(typeof categories)[number]>('All');
 
   const savedPlaces = useMemo(
@@ -19,17 +22,17 @@ export default function SavedScreen() {
         if (!favoriteIds.includes(place.id)) return false;
         return filter === 'All' || place.category === filter;
       }),
-    [favoriteIds, filter]
+    [favoriteIds, filter, places]
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { direction: textDirection }]} edges={['top']}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>Favorites</Text>
+        <Text style={styles.title}>{t.favoritesTitle}</Text>
 
         <View style={styles.filters}>
           {categories.map((item) => {
@@ -40,7 +43,9 @@ export default function SavedScreen() {
                 onPress={() => setFilter(item)}
                 style={[styles.filter, active && styles.filterActive]}
               >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>{item}</Text>
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                  {getCategoryLabel(item, t)}
+                </Text>
               </Pressable>
             );
           })}
@@ -51,9 +56,9 @@ export default function SavedScreen() {
         ) : (
           <View style={styles.empty}>
             <Ionicons name="heart-outline" size={38} color={colors.muted} />
-            <Text style={styles.emptyTitle}>No saved places yet</Text>
+            <Text style={styles.emptyTitle}>{t.noSavedTitle}</Text>
             <Text style={styles.emptySubtitle}>
-              Tap the heart icon on any place to save it here.
+              {t.noSavedSubtitle}
             </Text>
           </View>
         )}

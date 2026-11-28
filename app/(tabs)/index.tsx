@@ -7,40 +7,49 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceCard } from '@/src/components/PlaceCard';
 import { colors, layout } from '@/src/constants/theme';
-import { City, PlaceCategory, places } from '@/src/data/places';
+import { City, PlaceCategory } from '@/src/data/places';
 import { Language, languageCodes, useBookings } from '@/src/store/BookingContext';
+import { getCategoryLabel, getCityLabel, translations } from '@/src/constants/i18n';
+import { AppText as Text, AppTextInput as TextInput } from '@/src/components/AppText';
 
 const cities: City[] = ['Hurghada', 'Sharm El-Sheikh'];
 const languages: Language[] = ['English', 'العربية', 'Deutsch', 'Русский'];
 
-const categories: {
+const categoryStyles: {
   title: PlaceCategory;
-  subtitle: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   circleBg: string;
 }[] = [
-  { title: 'Restaurants', subtitle: '180+ places', icon: 'restaurant', circleBg: colors.paleBlue },
-  { title: 'Hotels', subtitle: '95+ places', icon: 'bed', circleBg: colors.softYellow },
-  { title: 'Activities', subtitle: '120+ tours', icon: 'water', circleBg: colors.softGreen },
+  { title: 'Restaurants', icon: 'restaurant', circleBg: colors.paleBlue },
+  { title: 'Hotels', icon: 'bed', circleBg: colors.softYellow },
+  { title: 'Activities', icon: 'water', circleBg: colors.softGreen },
 ];
 
 export default function HomeScreen() {
-  const { city, setCity, language, setLanguage, setPlacesFilter, setPlacesQuery } = useBookings();
+  const {
+    city,
+    setCity,
+    language,
+    setLanguage,
+    setPlacesFilter,
+    setPlacesQuery,
+    places: availablePlaces,
+  } = useBookings();
+  const t = translations[language];
+  const textDirection = language === 'العربية' ? 'rtl' : 'ltr';
   const [searchText, setSearchText] = useState('');
   const [langModalOpen, setLangModalOpen] = useState(false);
 
   const popularPlaces = useMemo(() => {
-    const inCity = places.filter((p) => p.city === city);
+    const inCity = availablePlaces.filter((p) => p.city === city);
     const marked = inCity.filter((p) => p.popular);
     return marked.length ? marked : inCity;
-  }, [city]);
+  }, [availablePlaces, city]);
 
   const handleSearchSubmit = () => {
     setPlacesFilter('All');
@@ -49,7 +58,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { direction: textDirection }]} edges={['top']}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
@@ -63,8 +72,8 @@ export default function HomeScreen() {
             resizeMode="contain"
           />
           <View style={styles.welcome}>
-            <Text style={styles.welcomeLabel}>Welcome to</Text>
-            <Text style={styles.brand}>Qoura</Text>
+            <Text style={styles.welcomeLabel}>{t.welcomeTo}</Text>
+            <Text style={styles.brand}>{t.brand}</Text>
           </View>
           <Pressable style={styles.language} onPress={() => setLangModalOpen(true)}>
             <Text style={styles.languageText}>{languageCodes[language]}</Text>
@@ -72,7 +81,7 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.heading}>Where are you{'\n'}exploring today?</Text>
+        <Text style={styles.heading}>{t.homeHeading}</Text>
 
         <View style={styles.cityRow}>
           {cities.map((item) => {
@@ -83,7 +92,9 @@ export default function HomeScreen() {
                 onPress={() => setCity(item)}
                 style={[styles.pill, active && styles.pillActive]}
               >
-                <Text style={active ? styles.pillActiveText : styles.pillText}>{item}</Text>
+                <Text style={active ? styles.pillActiveText : styles.pillText}>
+                  {getCityLabel(item, t)}
+                </Text>
               </Pressable>
             );
           })}
@@ -96,14 +107,17 @@ export default function HomeScreen() {
             onChangeText={setSearchText}
             onSubmitEditing={handleSearchSubmit}
             returnKeyType="search"
-            placeholder="Search restaurants, hotels, tours"
+            placeholder={t.searchHomePlaceholder}
             placeholderTextColor={colors.muted}
-            style={styles.searchInput}
+            style={[
+              styles.searchInput,
+              { textAlign: textDirection === 'rtl' ? 'right' : 'left' },
+            ]}
           />
         </View>
 
         <View style={styles.categories}>
-          {categories.map((cat) => (
+          {categoryStyles.map((cat) => (
             <Pressable
               key={cat.title}
               style={styles.category}
@@ -116,14 +130,22 @@ export default function HomeScreen() {
               <View style={[styles.categoryIcon, { backgroundColor: cat.circleBg }]}>
                 <Ionicons name={cat.icon} size={23} color={colors.navy} />
               </View>
-              <Text style={styles.categoryTitle}>{cat.title}</Text>
-              <Text style={styles.categorySub}>{cat.subtitle}</Text>
+              <Text style={styles.categoryTitle}>{getCategoryLabel(cat.title, t)}</Text>
+              <Text style={styles.categorySub}>
+                {cat.title === 'Restaurants'
+                  ? t.catRestaurantsSub
+                  : cat.title === 'Hotels'
+                    ? t.catHotelsSub
+                    : t.catActivitiesSub}
+              </Text>
             </Pressable>
           ))}
         </View>
 
         <View style={styles.sectionHeading}>
-          <Text style={styles.sectionTitle}>Popular in {city}</Text>
+          <Text style={styles.sectionTitle}>
+            {t.popularIn} {getCityLabel(city, t)}
+          </Text>
           <Pressable
             onPress={() => {
               setPlacesFilter('All');
@@ -131,7 +153,7 @@ export default function HomeScreen() {
               router.navigate('/(tabs)/places');
             }}
           >
-            <Text style={styles.seeAll}>See all</Text>
+            <Text style={styles.seeAll}>{t.seeAll}</Text>
           </Pressable>
         </View>
 
@@ -149,14 +171,14 @@ export default function HomeScreen() {
         onRequestClose={() => setLangModalOpen(false)}
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setLangModalOpen(false)}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Select Language</Text>
+          <View style={[styles.modalCard, { direction: textDirection }]}>
+            <Text style={styles.modalTitle}>{t.selectLanguage}</Text>
             {languages.map((item) => {
               const active = language === item;
               return (
                 <Pressable
                   key={item}
-                  style={styles.modalRow}
+                  style={[styles.modalRow, { direction: textDirection }]}
                   onPress={() => {
                     setLanguage(item);
                     setLangModalOpen(false);

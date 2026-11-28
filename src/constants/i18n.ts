@@ -1,5 +1,5 @@
-import { Currency, Language } from '@/src/store/BookingContext';
-import { City, PlaceCategory } from '@/src/data/places';
+import type { Currency, Language } from '@/src/store/BookingContext';
+import type { City, PlaceCategory } from '@/src/data/places';
 
 export const translations = {
   English: {
@@ -8,8 +8,11 @@ export const translations = {
     loginSubtitle: 'Your guide to Hurghada & Sharm El-Sheikh',
     languageLabel: 'Language',
     selectLanguage: 'Select Language',
-    emailOrPhone: 'Email or phone',
+    emailOrPhone: 'Email address',
     password: 'Password',
+    passwordRequirement: 'Use at least 8 characters.',
+    alreadyHaveAccount: 'Already have an account? Log in',
+    apiActionFailed: 'The request could not be completed. Please try again.',
     forgotPassword: 'Forgot password?',
     forgotPasswordNotice: 'Password reset instructions will be available once backend auth is connected.',
     loginMissingFields: 'Please enter your email/phone and password, or continue as guest.',
@@ -34,6 +37,14 @@ export const translations = {
     catActivitiesSub: '120+ tours',
     popularIn: 'Popular in',
     seeAll: 'See all',
+    typeSeafood: 'Seafood',
+    typeEgyptian: 'Egyptian',
+    typeItalian: 'Italian',
+    typeActivity: 'Activity',
+    typeHotel: 'Hotel',
+    viewPlace: 'View',
+    savePlace: 'Save',
+    removeFromSaved: 'Remove from favorites',
 
     cityHurghada: 'Hurghada',
     citySharm: 'Sharm El-Sheikh',
@@ -69,6 +80,18 @@ export const translations = {
     statusCancelled: 'Cancelled',
 
     settingsTitle: 'Settings',
+    profileTitle: 'My profile',
+    editProfile: 'Edit profile',
+    personalInformation: 'Personal information',
+    nameLabel: 'Full name',
+    emailLabel: 'Email address',
+    saveChanges: 'Save changes',
+    cancel: 'Cancel',
+    profileUpdated: 'Your profile has been updated.',
+    profileValidation: 'Enter your name and a valid email address.',
+    upcomingTrips: 'Upcoming bookings',
+    savedPlacesCount: 'Saved places',
+    guestAccount: 'Guest account',
     currency: 'Currency',
     notifications: 'Notifications',
     on: 'On',
@@ -77,6 +100,9 @@ export const translations = {
     helpTitle: 'Help & Support',
     helpBody:
       'Need assistance with a booking in Hurghada or Sharm El-Sheikh? Contact Qoura support at support@qoura.app.',
+    contactSupport: 'Contact support',
+    supportEmail: 'Email us',
+    supportContactError: 'Could not open your email app. Please contact support@qoura.app.',
     gotIt: 'Got it',
     logOut: 'Log out',
     guestName: 'Guest Explorer',
@@ -91,6 +117,7 @@ export const translations = {
     requestBooking: 'Request booking',
 
     dateLabel: 'Date',
+    defaultBookingDate: 'Sat, 5 Dec 2026',
     timeLabel: 'Time',
     numPeopleLabel: 'Number of people',
     adultsAndChildren: 'Adults and children',
@@ -120,19 +147,22 @@ export const translations = {
   },
 
   العربية: {
-    brand: 'قورة',
+    brand: 'قوره',
     welcomeTo: 'مرحباً بك في',
     loginSubtitle: 'دليلك في الغردقة وشرم الشيخ',
     languageLabel: 'اللغة',
     selectLanguage: 'اختر اللغة',
-    emailOrPhone: 'البريد الإلكتروني أو الهاتف',
+    emailOrPhone: 'البريد الإلكتروني',
     password: 'كلمة المرور',
+    passwordRequirement: 'استخدم 8 أحرف على الأقل.',
+    alreadyHaveAccount: 'لديك حساب بالفعل؟ سجّل الدخول',
+    apiActionFailed: 'تعذر إكمال الطلب. حاول مرة أخرى.',
     forgotPassword: 'نسيت كلمة المرور؟',
     forgotPasswordNotice: 'ستتوفر تعليمات استعادة كلمة المرور عند ربط الخادم.',
     loginMissingFields: 'أدخل البريد أو الهاتف وكلمة المرور، أو تابع كضيف.',
     logIn: 'تسجيل الدخول',
     continueAsGuest: 'المتابعة كضيف',
-    newToQoura: 'جديد في قورة؟',
+    newToQoura: 'جديد في قوره؟',
     createAccount: 'إنشاء حساب',
 
     tabHome: 'الرئيسية',
@@ -151,6 +181,14 @@ export const translations = {
     catActivitiesSub: '+120 جولة',
     popularIn: 'الأكثر شهرة في',
     seeAll: 'عرض الكل',
+    typeSeafood: 'مأكولات بحرية',
+    typeEgyptian: 'مصري',
+    typeItalian: 'إيطالي',
+    typeActivity: 'نشاط',
+    typeHotel: 'فندق',
+    viewPlace: 'عرض',
+    savePlace: 'حفظ',
+    removeFromSaved: 'إزالة من المفضلة',
 
     cityHurghada: 'الغردقة',
     citySharm: 'شرم الشيخ',
@@ -186,6 +224,18 @@ export const translations = {
     statusCancelled: 'ملغي',
 
     settingsTitle: 'الإعدادات',
+    profileTitle: 'ملفي الشخصي',
+    editProfile: 'تعديل الملف الشخصي',
+    personalInformation: 'المعلومات الشخصية',
+    nameLabel: 'الاسم الكامل',
+    emailLabel: 'البريد الإلكتروني',
+    saveChanges: 'حفظ التغييرات',
+    cancel: 'إلغاء',
+    profileUpdated: 'تم تحديث ملفك الشخصي.',
+    profileValidation: 'أدخل اسمك وبريداً إلكترونياً صحيحاً.',
+    upcomingTrips: 'الحجوزات القادمة',
+    savedPlacesCount: 'الأماكن المحفوظة',
+    guestAccount: 'حساب زائر',
     currency: 'العملة',
     notifications: 'الإشعارات',
     on: 'مفعّلة',
@@ -193,7 +243,10 @@ export const translations = {
     helpSupport: 'المساعدة والدعم',
     helpTitle: 'المساعدة والدعم',
     helpBody:
-      'هل تحتاج مساعدة في حجز بالغردقة أو شرم الشيخ؟ تواصل مع دعم قورة عبر support@qoura.app.',
+      'هل تحتاج مساعدة في حجز بالغردقة أو شرم الشيخ؟ تواصل مع دعم قوره عبر support@qoura.app.',
+    contactSupport: 'تواصل مع الدعم',
+    supportEmail: 'راسلنا عبر البريد الإلكتروني',
+    supportContactError: 'تعذر فتح تطبيق البريد. يمكنك مراسلتنا على support@qoura.app.',
     gotIt: 'حسناً',
     logOut: 'تسجيل الخروج',
     guestName: 'مستكشف زائر',
@@ -208,6 +261,7 @@ export const translations = {
     requestBooking: 'طلب حجز',
 
     dateLabel: 'التاريخ',
+    defaultBookingDate: 'السبت، 5 ديسمبر 2026',
     timeLabel: 'الوقت',
     numPeopleLabel: 'عدد الأشخاص',
     adultsAndChildren: 'البالغون والأطفال',
@@ -241,8 +295,11 @@ export const translations = {
     loginSubtitle: 'Dein Guide für Hurghada & Scharm El-Scheich',
     languageLabel: 'Sprache',
     selectLanguage: 'Sprache wählen',
-    emailOrPhone: 'E-Mail oder Telefon',
+    emailOrPhone: 'E-Mail-Adresse',
     password: 'Passwort',
+    passwordRequirement: 'Verwende mindestens 8 Zeichen.',
+    alreadyHaveAccount: 'Du hast schon ein Konto? Anmelden',
+    apiActionFailed: 'Die Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
     forgotPassword: 'Passwort vergessen?',
     forgotPasswordNotice: 'Passwort-Reset wird verfügbar, sobald das Backend verbunden ist.',
     loginMissingFields: 'Bitte E-Mail/Telefon und Passwort eingeben oder als Gast fortfahren.',
@@ -267,6 +324,14 @@ export const translations = {
     catActivitiesSub: '120+ Touren',
     popularIn: 'Beliebt in',
     seeAll: 'Alle ansehen',
+    typeSeafood: 'Meeresfrüchte',
+    typeEgyptian: 'Ägyptisch',
+    typeItalian: 'Italienisch',
+    typeActivity: 'Aktivität',
+    typeHotel: 'Hotel',
+    viewPlace: 'Ansehen',
+    savePlace: 'Speichern',
+    removeFromSaved: 'Aus Favoriten entfernen',
 
     cityHurghada: 'Hurghada',
     citySharm: 'Scharm El-Scheich',
@@ -302,6 +367,18 @@ export const translations = {
     statusCancelled: 'Storniert',
 
     settingsTitle: 'Einstellungen',
+    profileTitle: 'Mein Profil',
+    editProfile: 'Profil bearbeiten',
+    personalInformation: 'Persönliche Informationen',
+    nameLabel: 'Vollständiger Name',
+    emailLabel: 'E-Mail-Adresse',
+    saveChanges: 'Änderungen speichern',
+    cancel: 'Abbrechen',
+    profileUpdated: 'Dein Profil wurde aktualisiert.',
+    profileValidation: 'Bitte gib deinen Namen und eine gültige E-Mail-Adresse ein.',
+    upcomingTrips: 'Anstehende Buchungen',
+    savedPlacesCount: 'Gespeicherte Orte',
+    guestAccount: 'Gastkonto',
     currency: 'Währung',
     notifications: 'Benachrichtigungen',
     on: 'An',
@@ -310,6 +387,9 @@ export const translations = {
     helpTitle: 'Hilfe & Support',
     helpBody:
       'Brauchst du Hilfe bei einer Buchung in Hurghada oder Scharm El-Scheich? Kontaktiere support@qoura.app.',
+    contactSupport: 'Support kontaktieren',
+    supportEmail: 'Schreib uns eine E-Mail',
+    supportContactError: 'Die E-Mail-App konnte nicht geöffnet werden. Schreib an support@qoura.app.',
     gotIt: 'Verstanden',
     logOut: 'Abmelden',
     guestName: 'Gast-Entdecker',
@@ -324,6 +404,7 @@ export const translations = {
     requestBooking: 'Buchung anfragen',
 
     dateLabel: 'Datum',
+    defaultBookingDate: 'Sa., 5. Dez. 2026',
     timeLabel: 'Uhrzeit',
     numPeopleLabel: 'Anzahl der Personen',
     adultsAndChildren: 'Erwachsene und Kinder',
@@ -358,8 +439,11 @@ export const translations = {
     loginSubtitle: 'Ваш гид по Хургаде и Шарм-эш-Шейху',
     languageLabel: 'Язык',
     selectLanguage: 'Выберите язык',
-    emailOrPhone: 'Email или телефон',
+    emailOrPhone: 'Адрес электронной почты',
     password: 'Пароль',
+    passwordRequirement: 'Используйте не менее 8 символов.',
+    alreadyHaveAccount: 'Уже есть аккаунт? Войти',
+    apiActionFailed: 'Не удалось выполнить запрос. Попробуйте ещё раз.',
     forgotPassword: 'Забыли пароль?',
     forgotPasswordNotice: 'Сброс пароля станет доступен после подключения сервера.',
     loginMissingFields: 'Введите email/телефон и пароль или продолжите как гость.',
@@ -384,6 +468,14 @@ export const translations = {
     catActivitiesSub: '120+ туров',
     popularIn: 'Популярное:',
     seeAll: 'Все',
+    typeSeafood: 'Морепродукты',
+    typeEgyptian: 'Египетская кухня',
+    typeItalian: 'Итальянская кухня',
+    typeActivity: 'Активность',
+    typeHotel: 'Отель',
+    viewPlace: 'Открыть',
+    savePlace: 'Сохранить',
+    removeFromSaved: 'Удалить из избранного',
 
     cityHurghada: 'Хургада',
     citySharm: 'Шарм-эш-Шейх',
@@ -419,6 +511,18 @@ export const translations = {
     statusCancelled: 'Отменено',
 
     settingsTitle: 'Настройки',
+    profileTitle: 'Мой профиль',
+    editProfile: 'Редактировать профиль',
+    personalInformation: 'Личная информация',
+    nameLabel: 'Полное имя',
+    emailLabel: 'Адрес электронной почты',
+    saveChanges: 'Сохранить изменения',
+    cancel: 'Отмена',
+    profileUpdated: 'Профиль обновлён.',
+    profileValidation: 'Введите имя и корректный адрес электронной почты.',
+    upcomingTrips: 'Предстоящие бронирования',
+    savedPlacesCount: 'Сохранённые места',
+    guestAccount: 'Гостевой аккаунт',
     currency: 'Валюта',
     notifications: 'Уведомления',
     on: 'Вкл',
@@ -427,6 +531,9 @@ export const translations = {
     helpTitle: 'Помощь и поддержка',
     helpBody:
       'Нужна помощь с бронированием в Хургаде или Шарм-эш-Шейхе? Пишите на support@qoura.app.',
+    contactSupport: 'Связаться с поддержкой',
+    supportEmail: 'Написать нам',
+    supportContactError: 'Не удалось открыть почту. Напишите на support@qoura.app.',
     gotIt: 'Понятно',
     logOut: 'Выйти',
     guestName: 'Гость',
@@ -441,6 +548,7 @@ export const translations = {
     requestBooking: 'Запросить бронь',
 
     dateLabel: 'Дата',
+    defaultBookingDate: 'Сб, 5 дек. 2026',
     timeLabel: 'Время',
     numPeopleLabel: 'Количество гостей',
     adultsAndChildren: 'Взрослые и дети',
@@ -482,6 +590,15 @@ export function getCategoryLabel(category: PlaceCategory | 'All', t: Translation
   return t.filterAll;
 }
 
+export function getPlaceTypeLabel(type: string, t: TranslationKeys): string {
+  if (type === 'Seafood') return t.typeSeafood;
+  if (type === 'Egyptian') return t.typeEgyptian;
+  if (type === 'Italian') return t.typeItalian;
+  if (type === 'Activity') return t.typeActivity;
+  if (type === 'Hotel') return t.typeHotel;
+  return type;
+}
+
 const currencyRates: Record<Currency, { factor: number; symbol: string }> = {
   EGP: { factor: 1, symbol: 'EGP' },
   USD: { factor: 1 / 50, symbol: 'USD' },
@@ -499,8 +616,8 @@ export function formatPlacePrice(
   const converted = Math.max(1, Math.round(priceEgp * factor));
   const formatted = converted.toLocaleString('en-US');
   if (!includeUnit) return `≈ ${formatted} ${symbol}`;
-  const unit = priceUnit === 'person' ? t.perPerson : t.perNight;
-  return `≈ ${formatted} ${symbol} ${unit}`;
+  const unitKey = priceUnit === 'person' ? 'perPerson' : 'perNight';
+  return `≈ ${formatted} ${symbol} ${t[unitKey]}`;
 }
 
 export function getCurrencyHint(language: Language): string {

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout } from '@/src/constants/theme';
 import { Currency, Language, useBookings } from '@/src/store/BookingContext';
+import { useAppTranslation } from '@/src/hooks/useAppTranslation';
+import { AppText as Text } from '@/src/components/AppText';
 
 const languages: Language[] = ['English', 'العربية', 'Deutsch', 'Русский'];
 const currencies: Currency[] = ['EGP', 'USD', 'EUR'];
@@ -18,8 +19,9 @@ export default function SettingsScreen() {
     setCurrency,
     notificationsEnabled,
     toggleNotifications,
+    signOut,
   } = useBookings();
-  const [helpOpen, setHelpOpen] = useState(false);
+  const { t, textDirection } = useAppTranslation();
 
   const cycleCurrency = () => {
     const idx = currencies.indexOf(currency);
@@ -27,15 +29,20 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { direction: textDirection }]} edges={['top']}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>Settings</Text>
+        <Text style={styles.title}>{t.settingsTitle}</Text>
 
-        <View style={styles.profile}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.profileTitle}
+          onPress={() => router.push('/profile')}
+          style={styles.profile}
+        >
           <View style={styles.avatar}>
             <Text style={styles.initials}>{user.initials}</Text>
           </View>
@@ -43,9 +50,14 @@ export default function SettingsScreen() {
             <Text style={styles.name}>{user.name}</Text>
             <Text style={styles.email}>{user.email}</Text>
           </View>
-        </View>
+          <Ionicons
+            name={textDirection === 'rtl' ? 'chevron-back' : 'chevron-forward'}
+            size={18}
+            color={colors.muted}
+          />
+        </Pressable>
 
-        <Text style={styles.label}>Language</Text>
+        <Text style={styles.label}>{t.languageLabel}</Text>
         <View style={styles.group}>
           {languages.map((item, index) => (
             <Pressable
@@ -63,52 +75,50 @@ export default function SettingsScreen() {
 
         <View style={[styles.group, { marginTop: 18 }]}>
           <Pressable style={[styles.row, styles.divider]} onPress={cycleCurrency}>
-            <Text style={styles.rowTitle}>Currency</Text>
+            <Text style={styles.rowTitle}>{t.currency}</Text>
             <View style={styles.rowRight}>
               <Text style={styles.rowValue}>{currency}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              <Ionicons
+                name={textDirection === 'rtl' ? 'chevron-back' : 'chevron-forward'}
+                size={16}
+                color={colors.muted}
+              />
             </View>
           </Pressable>
 
           <Pressable style={[styles.row, styles.divider]} onPress={toggleNotifications}>
-            <Text style={styles.rowTitle}>Notifications</Text>
+            <Text style={styles.rowTitle}>{t.notifications}</Text>
             <View style={styles.rowRight}>
-              <Text style={styles.rowValue}>{notificationsEnabled ? 'On' : 'Off'}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              <Text style={styles.rowValue}>{notificationsEnabled ? t.on : t.off}</Text>
+              <Ionicons
+                name={textDirection === 'rtl' ? 'chevron-back' : 'chevron-forward'}
+                size={16}
+                color={colors.muted}
+              />
             </View>
           </Pressable>
 
-          <Pressable style={styles.row} onPress={() => setHelpOpen(true)}>
-            <Text style={styles.rowTitle}>Help &amp; support</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+          <Pressable style={styles.row} onPress={() => router.push('/help-support')}>
+            <Text style={styles.rowTitle}>{t.helpSupport}</Text>
+            <Ionicons
+              name={textDirection === 'rtl' ? 'chevron-back' : 'chevron-forward'}
+              size={16}
+              color={colors.muted}
+            />
           </Pressable>
         </View>
 
-        <Pressable style={styles.logout} onPress={() => router.replace('/(auth)/login')}>
-          <Text style={styles.logoutText}>Log out</Text>
+        <Pressable
+          style={styles.logout}
+          onPress={async () => {
+            await signOut();
+            router.replace('/(auth)/login');
+          }}
+        >
+          <Text style={styles.logoutText}>{t.logOut}</Text>
         </Pressable>
       </ScrollView>
 
-      <Modal
-        visible={helpOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setHelpOpen(false)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setHelpOpen(false)}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            <Ionicons name="help-circle-outline" size={38} color={colors.navy} />
-            <Text style={styles.modalTitle}>Help &amp; Support</Text>
-            <Text style={styles.modalBody}>
-              Need assistance with a booking in Hurghada or Sharm El-Sheikh? Contact Qoura support
-              at support@qoura.app.
-            </Text>
-            <Pressable style={styles.modalBtn} onPress={() => setHelpOpen(false)}>
-              <Text style={styles.modalBtnText}>Got it</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -161,32 +171,4 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   logoutText: { color: colors.danger, fontWeight: '700', fontSize: 16 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(16, 47, 112, 0.3)',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    backgroundColor: colors.white,
-    borderRadius: 24,
-    padding: 22,
-    alignItems: 'center',
-  },
-  modalTitle: { color: colors.navy, fontSize: 18, fontWeight: '800', marginTop: 10 },
-  modalBody: {
-    color: colors.muted,
-    textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 8,
-    marginBottom: 18,
-  },
-  modalBtn: {
-    backgroundColor: colors.navy,
-    borderRadius: 20,
-    paddingVertical: 12,
-    paddingHorizontal: 28,
-  },
-  modalBtnText: { color: colors.white, fontWeight: '700' },
 });

@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout } from '@/src/constants/theme';
-import { places } from '@/src/data/places';
+import { translations } from '@/src/constants/i18n';
+import { useBookings } from '@/src/store/BookingContext';
+import { AppText as Text } from '@/src/components/AppText';
 
 export default function BookingConfirmationScreen() {
   const { id, people, date, time, reference } = useLocalSearchParams<{
@@ -13,40 +15,43 @@ export default function BookingConfirmationScreen() {
     time?: string;
     reference?: string;
   }>();
+  const { language, places } = useBookings();
   const place = places.find((item) => item.id === id);
+  const t = translations[language];
+  const textDirection = language === 'العربية' ? 'rtl' : 'ltr';
 
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeAreaView style={[styles.page, { direction: textDirection }]}>
       <View style={styles.center}>
         <View style={styles.check}>
           <Ionicons name="checkmark" size={48} color={colors.navy} />
         </View>
-        <Text style={styles.title}>Request sent!</Text>
+        <Text style={styles.title}>{t.requestSentTitle}</Text>
         <Text style={styles.subtitle}>
-          We&apos;ll notify you as soon as{'\n'}
-          {place?.name ?? 'the venue'} responds.
+          {t.requestSentPrefix}{'\n'}
+          {place?.name ?? t.requestSentVenueFallback} {t.requestSentSuffix}
         </Text>
       </View>
 
       <View style={styles.details}>
-        <Row label="Reference" value={reference ?? '—'} />
-        <Row label="Date" value={date ?? '—'} />
-        <Row label="Time" value={time ?? '—'} />
-        <Row label="People" value={people ?? '—'} />
+        <Row label={t.referenceLabel} value={reference ?? '—'} />
+        <Row label={t.dateLabel} value={date ?? '—'} />
+        <Row label={t.timeLabel} value={time ?? '—'} />
+        <Row label={t.peopleLabel} value={people ?? '—'} />
         <View style={[styles.row, styles.lastRow]}>
-          <Text style={styles.label}>Status</Text>
+          <Text style={styles.label}>{t.statusLabel}</Text>
           <View style={styles.pendingPill}>
-            <Text style={styles.pendingText}>Pending</Text>
+            <Text style={styles.pendingText}>{t.statusPending}</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.actions}>
         <Pressable style={styles.primary} onPress={() => router.replace('/(tabs)/bookings')}>
-          <Text style={styles.primaryText}>View my bookings</Text>
+          <Text style={styles.primaryText}>{t.viewMyBookings}</Text>
         </Pressable>
         <Pressable style={styles.secondary} onPress={() => router.replace('/(tabs)')}>
-          <Text style={styles.secondaryText}>Back to home</Text>
+          <Text style={styles.secondaryText}>{t.backToHome}</Text>
         </Pressable>
       </View>
     </SafeAreaView>

@@ -1,5 +1,7 @@
-import { createContext, PropsWithChildren, useContext, useState } from 'react';
-import { City } from '@/src/data/places';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from 'react';
+import { City, Place, PlaceCategory, places as localPlaces } from '@/src/data/places';
+import { apiRequest } from '@/src/services/api';
 
 export type BookingStatus = 'Pending' | 'Confirmed' | 'Declined' | 'Cancelled';
 export type Language = 'English' | 'العربية' | 'Deutsch' | 'Русский';
@@ -23,6 +25,8 @@ export type Booking = {
   bucket: 'upcoming' | 'past';
 };
 
+type AuthResponse = { token: string; user: UserProfile };
+
 type UserProfile = {
   name: string;
   email: string;
@@ -33,8 +37,8 @@ type UserProfile = {
 type AppContextValue = {
   city: City;
   setCity: (city: City) => void;
-  placesFilter: string;
-  setPlacesFilter: (filter: string) => void;
+  placesFilter: PlaceCategory | 'All';
+  setPlacesFilter: (filter: PlaceCategory | 'All') => void;
   placesQuery: string;
   setPlacesQuery: (query: string) => void;
   language: Language;
@@ -44,100 +48,136 @@ type AppContextValue = {
   notificationsEnabled: boolean;
   toggleNotifications: () => void;
   favoriteIds: string[];
-  toggleFavorite: (id: string) => void;
+  toggleFavorite: (id: string) => Promise<void>;
   isFavorite: (id: string) => boolean;
   bookings: Booking[];
-  addBooking: (booking: Omit<Booking, 'reference' | 'status' | 'bucket'>) => Booking;
-  cancelBooking: (reference: string) => void;
+  places: Place[];
+  apiError: string | null;
+  addBooking: (
+    booking: Omit<Booking, 'reference' | 'status' | 'bucket'> & { name: string; phone: string }
+  ) => Promise<Booking>;
+  cancelBooking: (reference: string) => Promise<void>;
   user: UserProfile;
-  signIn: (identifier: string) => void;
-  continueAsGuest: () => void;
+  updateProfile: (name: string, email: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  continueAsGuest: () => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function BookingProvider({ children }: PropsWithChildren) {
   const [city, setCity] = useState<City>('Hurghada');
-  const [placesFilter, setPlacesFilter] = useState<string>('All');
+  const [placesFilter, setPlacesFilter] = useState<PlaceCategory | 'All'>('All');
   const [placesQuery, setPlacesQuery] = useState<string>('');
   const [language, setLanguage] = useState<Language>('English');
   const [currency, setCurrency] = useState<Currency>('EGP');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([
-    'blue-lagoon',
-    'red-sea-snorkel',
-    'red-sea-hotel',
-  ]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [places, setPlaces] = useState<Place[]>(localPlaces);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile>({
-    name: 'Anna Keller',
-    email: 'anna.keller@mail.com',
-    initials: 'AK',
-    isGuest: false,
+    name: 'Guest Explorer',
+    email: 'Exploring as guest',
+    initials: 'GE',
+    isGuest: true,
   });
 
-  const [bookings, setBookings] = useState<Booking[]>([
-    {
-      reference: 'QR-48213',
-      placeId: 'blue-lagoon',
-      placeName: 'Blue Lagoon Fish House',
-      date: 'Sat, 5 Dec 2026',
-      time: '19:30',
-      people: 4,
-      status: 'Pending',
-      bucket: 'upcoming',
-    },
-    {
-      reference: 'QR-37650',
-      placeId: 'red-sea-snorkel',
-      placeName: 'Red Sea Snorkel Trip',
-      date: 'Mon, 7 Dec 2026',
-      time: '08:30',
-      people: 2,
-      status: 'Confirmed',
-      bucket: 'upcoming',
-    },
-    {
-      reference: 'QR-91328',
-      placeId: 'desert-quad',
-      placeName: 'Desert Quad Safari',
-      date: 'Tue, 8 Dec 2026',
-      time: '15:00',
-      people: 3,
-      status: 'Declined',
-      bucket: 'upcoming',
-    },
-    {
-      reference: 'QR-20419',
-      placeId: 'al-sakia',
-      placeName: 'Al Sakia Egyptian Kitchen',
-      date: 'Fri, 14 Nov 2026',
-      time: '20:00',
-      people: 2,
-      status: 'Confirmed',
-      bucket: 'past',
-    },
-  ]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
 
-  const toggleFavorite = (id: string) => {
-    setFavoriteIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const loadAccountData = useCallback(async (sessionToken: string) => {
+    const [account, remoteBookings, remoteFavorites] = await Promise.all([
+      apiRequest<UserProfile>('/api/me', { token: sessionToken }),
+      apiRequest<Booking[]>('/api/bookings', { token: sessionToken }),
+      apiRequest<string[]>('/api/favorites', { token: sessionToken }),
+    ]);
+    setUser(account);
+    setBookings(remoteBookings);
+    setFavoriteIds(remoteFavorites);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const bootstrap = async () => {
+      const storedToken = await AsyncStorage.getItem('qoura.authToken');
+      if (!active) return;
+      if (storedToken) {
+        setToken(storedToken);
+        try {
+          await loadAccountData(storedToken);
+        } catch (error) {
+          if (!active) return;
+          setApiError(error instanceof Error ? error.message : 'Could not load your account.');
+        }
+      }
+      try {
+        const remotePlaces = await apiRequest<Place[]>('/api/places');
+        if (active) setPlaces(remotePlaces);
+      } catch (error) {
+        if (active) {
+          setApiError(error instanceof Error ? error.message : 'Could not load places.');
+        }
+      }
+    };
+
+    bootstrap().catch((error: unknown) => {
+      if (active) setApiError(error instanceof Error ? error.message : 'Could not initialize Qoura.');
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadAccountData]);
+
+  const saveSession = async ({ token: sessionToken, user: account }: AuthResponse) => {
+    await AsyncStorage.setItem('qoura.authToken', sessionToken);
+    setToken(sessionToken);
+    setUser(account);
+    setApiError(null);
+    await loadAccountData(sessionToken);
+  };
+
+  const toggleFavorite = async (id: string) => {
+    if (!token) throw new Error('Start a guest session or sign in before saving places.');
+    const isSaved = favoriteIds.includes(id);
+    await apiRequest(`/api/favorites/${encodeURIComponent(id)}`, {
+      method: isSaved ? 'DELETE' : 'PUT',
+      token,
+    });
+    setFavoriteIds((current) =>
+      isSaved ? current.filter((item) => item !== id) : [...current, id]
     );
   };
 
   const isFavorite = (id: string) => favoriteIds.includes(id);
 
-  const addBooking = (details: Omit<Booking, 'reference' | 'status' | 'bucket'>) => {
-    const booking: Booking = {
-      ...details,
-      reference: `QR-${Math.floor(10000 + Math.random() * 89999)}`,
-      status: 'Pending',
-      bucket: 'upcoming',
-    };
+  const addBooking = async (
+    details: Omit<Booking, 'reference' | 'status' | 'bucket'> & { name: string; phone: string }
+  ) => {
+    if (!token) throw new Error('Start a guest session or sign in before booking.');
+    const booking = await apiRequest<Booking>('/api/bookings', {
+      method: 'POST',
+      token,
+      body: {
+        placeId: details.placeId,
+        date: details.date,
+        time: details.time,
+        people: details.people,
+        name: details.name,
+        phone: details.phone,
+      },
+    });
     setBookings((current) => [booking, ...current]);
     return booking;
   };
 
-  const cancelBooking = (reference: string) => {
+  const cancelBooking = async (reference: string) => {
+    if (!token) throw new Error('Sign in to manage bookings.');
+    await apiRequest(`/api/bookings/${encodeURIComponent(reference)}/cancel`, {
+      method: 'PATCH',
+      token,
+    });
     setBookings((current) =>
       current.map((item) =>
         item.reference === reference
@@ -149,24 +189,50 @@ export function BookingProvider({ children }: PropsWithChildren) {
 
   const toggleNotifications = () => setNotificationsEnabled((prev) => !prev);
 
-  const signIn = (identifier: string) => {
-    const trimmed = identifier.trim();
-    if (!trimmed) return;
-    setUser({
-      name: trimmed.includes('@') ? trimmed.split('@')[0] : 'Anna Keller',
-      email: trimmed.includes('@') ? trimmed : 'anna.keller@mail.com',
-      initials: trimmed.slice(0, 2).toUpperCase(),
-      isGuest: false,
+  const updateProfile = async (name: string, email: string) => {
+    if (!token) throw new Error('Sign in to update your profile.');
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (!trimmedName || !trimmedEmail) return;
+    const account = await apiRequest<UserProfile>('/api/me', {
+      method: 'PATCH',
+      token,
+      body: { name: trimmedName, email: trimmedEmail },
     });
+    setUser(account);
   };
 
-  const continueAsGuest = () => {
+  const signIn = async (email: string, password: string) => {
+    await saveSession(await apiRequest<AuthResponse>('/api/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    }));
+  };
+
+  const register = async (name: string, email: string, password: string) => {
+    await saveSession(await apiRequest<AuthResponse>('/api/auth/register', {
+      method: 'POST',
+      body: { name, email, password },
+    }));
+  };
+
+  const continueAsGuest = async () => {
+    await saveSession(await apiRequest<AuthResponse>('/api/auth/guest', {
+      method: 'POST',
+    }));
+  };
+
+  const signOut = async () => {
+    await AsyncStorage.removeItem('qoura.authToken');
+    setToken(null);
     setUser({
       name: 'Guest Explorer',
       email: 'Exploring as guest',
       initials: 'GE',
       isGuest: true,
     });
+    setBookings([]);
+    setFavoriteIds([]);
   };
 
   return (
@@ -188,11 +254,16 @@ export function BookingProvider({ children }: PropsWithChildren) {
         toggleFavorite,
         isFavorite,
         bookings,
+        places,
+        apiError,
         addBooking,
         cancelBooking,
         user,
+        updateProfile,
         signIn,
         continueAsGuest,
+        register,
+        signOut,
       }}
     >
       {children}

@@ -1,36 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/src/constants/theme';
+import { useAppTranslation } from '@/src/hooks/useAppTranslation';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
-const TAB_ICONS: Record<string, { active: IoniconName; inactive: IoniconName }> = {
-  index:    { active: 'home',     inactive: 'home-outline'     },
-  places:   { active: 'compass',  inactive: 'compass-outline'  },
-  saved:    { active: 'heart',    inactive: 'heart-outline'    },
+const tabIcons: Record<string, { active: IoniconName; inactive: IoniconName }> = {
+  index: { active: 'home', inactive: 'home-outline' },
+  places: { active: 'compass', inactive: 'compass-outline' },
+  saved: { active: 'heart', inactive: 'heart-outline' },
   bookings: { active: 'calendar', inactive: 'calendar-outline' },
   settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
-function TabIcon({ routeName, focused }: { routeName: string; focused: boolean }) {
-  const entry = TAB_ICONS[routeName] ?? TAB_ICONS.index;
-  return (
-    <View style={styles.iconContainer}>
-      <View style={[styles.indicator, focused && styles.indicatorActive]} />
-      <Ionicons
-        name={focused ? entry.active : entry.inactive}
-        size={22}
-        color={focused ? colors.navy : colors.muted}
-      />
-    </View>
-  );
-}
-
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 8);
+  const { t, textDirection } = useAppTranslation();
 
   return (
     <Tabs
@@ -38,7 +25,12 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.navy,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginBottom: 2 },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          marginBottom: 2,
+          ...(textDirection === 'rtl' ? { fontFamily: 'Cairo_700Bold' } : {}),
+        },
         tabBarStyle: {
           height: 60 + bottomPad,
           paddingBottom: bottomPad,
@@ -46,36 +38,25 @@ export default function TabLayout() {
           borderTopColor: colors.border,
           borderTopWidth: 1,
           backgroundColor: colors.white,
+          direction: textDirection,
         },
-        tabBarIcon: ({ focused }) => (
-          <TabIcon routeName={route.name} focused={focused} />
-        ),
+        tabBarIcon: ({ focused, size }) => {
+          const entry = tabIcons[route.name] ?? tabIcons.index;
+          return (
+            <Ionicons
+              name={focused ? entry.active : entry.inactive}
+              size={size ?? 21}
+              color={focused ? colors.navy : colors.muted}
+            />
+          );
+        },
       })}
     >
-      <Tabs.Screen name="index"    options={{ title: 'Home'     }} />
-      <Tabs.Screen name="places"   options={{ title: 'Places'   }} />
-      <Tabs.Screen name="saved"    options={{ title: 'Saved'    }} />
-      <Tabs.Screen name="bookings" options={{ title: 'Bookings' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen name="index" options={{ title: t.tabHome }} />
+      <Tabs.Screen name="places" options={{ title: t.tabPlaces }} />
+      <Tabs.Screen name="saved" options={{ title: t.tabSaved }} />
+      <Tabs.Screen name="bookings" options={{ title: t.tabBookings }} />
+      <Tabs.Screen name="settings" options={{ title: t.tabSettings }} />
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  iconContainer: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    width: 56,
-    paddingTop: 4,
-    gap: 3,
-  },
-  indicator: {
-    width: 28,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: 'transparent',
-  },
-  indicatorActive: {
-    backgroundColor: colors.yellow,
-  },
-});

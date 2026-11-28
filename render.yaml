@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: qoura-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: QOURA_TOKEN_SECRET
+        generateValue: true

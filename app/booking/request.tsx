@@ -1,60 +1,77 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, layout } from '@/src/constants/theme';
-import { places } from '@/src/data/places';
 import { useBookings } from '@/src/store/BookingContext';
+import { getCityLabel, getPlaceTypeLabel, translations } from '@/src/constants/i18n';
+import { AppText as Text, AppTextInput as TextInput } from '@/src/components/AppText';
 
 export default function BookingRequestScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { addBooking, user, language, places } = useBookings();
   const place = places.find((item) => item.id === id);
-  const { addBooking, user } = useBookings();
+  const t = translations[language];
+  const textDirection = language === 'العربية' ? 'rtl' : 'ltr';
   const [people, setPeople] = useState(4);
   const [name, setName] = useState(user.isGuest ? '' : user.name);
   const [phone, setPhone] = useState('');
-  const [date, setDate] = useState('Sat, 5 Dec 2026');
+  const [date, setDate] = useState<string>(t.defaultBookingDate);
+  const previousDefaultDate = useRef(t.defaultBookingDate);
   const [time, setTime] = useState('19:30');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDate((current) =>
+      current === previousDefaultDate.current ? t.defaultBookingDate : current
+    );
+    previousDefaultDate.current = t.defaultBookingDate;
+  }, [t.defaultBookingDate]);
 
   if (!place) {
     return (
       <SafeAreaView style={styles.missing}>
-        <Text style={styles.title}>Place not found</Text>
+        <Text style={styles.title}>{t.placeNotFound}</Text>
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.link}>Go back</Text>
+          <Text style={styles.link}>{t.goBack}</Text>
         </Pressable>
       </SafeAreaView>
     );
   }
 
-  const submit = () => {
+  const submit = async () => {
     if (!date.trim() || !time.trim()) {
-      setError('Please enter a valid date and time.');
+      setError(t.errDateAndTime);
       return;
     }
     if (!name.trim() || phone.trim().length < 7) {
-      setError('Enter your full name and a valid phone number (at least 7 digits).');
+      setError(t.errNameAndPhone);
       return;
     }
     setError(null);
-    const booking = addBooking({
-      placeId: place.id,
-      placeName: place.name,
-      date: date.trim(),
-      time: time.trim(),
-      people,
-    });
+    let booking;
+    try {
+      booking = await addBooking({
+        placeId: place.id,
+        placeName: place.name,
+        date: date.trim(),
+        time: time.trim(),
+        people,
+        name: name.trim(),
+        phone: phone.trim(),
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t.apiActionFailed);
+      return;
+    }
     router.push({
       pathname: '/booking/confirmation',
       params: {
@@ -68,7 +85,7 @@ export default function BookingRequestScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeAreaView style={[styles.page, { direction: textDirection }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -81,9 +98,13 @@ export default function BookingRequestScreen() {
         >
           <View style={styles.heading}>
             <Pressable onPress={() => router.back()} style={styles.back}>
-              <Ionicons name="chevron-back" size={22} color={colors.navy} />
+              <Ionicons
+                name={textDirection === 'rtl' ? 'chevron-forward' : 'chevron-back'}
+                size={22}
+                color={colors.navy}
+              />
             </Pressable>
-            <Text style={styles.title}>Request booking</Text>
+            <Text style={styles.title}>{t.requestBooking}</Text>
           </View>
 
           <View style={styles.placeCard}>
@@ -93,27 +114,27 @@ export default function BookingRequestScreen() {
             <View style={styles.placeInfo}>
               <Text style={styles.placeName}>{place.name}</Text>
               <Text style={styles.subtitle}>
-                {place.type} · {place.city}
+                {getPlaceTypeLabel(place.type, t)} · {getCityLabel(place.city, t)}
               </Text>
             </View>
           </View>
 
           <View style={styles.dateRow}>
             <View style={{ flex: 1.2 }}>
-              <Text style={styles.label}>Date</Text>
+              <Text style={styles.label}>{t.dateLabel}</Text>
               <TextInput
                 value={date}
                 onChangeText={setDate}
-                style={styles.input}
+                style={[styles.input, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
                 placeholderTextColor={colors.muted}
               />
             </View>
             <View style={{ flex: 0.8 }}>
-              <Text style={styles.label}>Time</Text>
+              <Text style={styles.label}>{t.timeLabel}</Text>
               <TextInput
                 value={time}
                 onChangeText={setTime}
-                style={styles.input}
+                style={[styles.input, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
                 placeholderTextColor={colors.muted}
               />
             </View>
@@ -121,8 +142,8 @@ export default function BookingRequestScreen() {
 
           <View style={styles.peopleRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Number of people</Text>
-              <Text style={styles.subtitle}>Adults and children</Text>
+              <Text style={styles.label}>{t.numPeopleLabel}</Text>
+              <Text style={styles.subtitle}>{t.adultsAndChildren}</Text>
             </View>
             <Pressable
               onPress={() => setPeople((count) => Math.max(1, count - 1))}
@@ -139,20 +160,20 @@ export default function BookingRequestScreen() {
             </Pressable>
           </View>
 
-          <Text style={styles.label}>Full name</Text>
+          <Text style={styles.label}>{t.fullNameLabel}</Text>
           <TextInput
             value={name}
             onChangeText={(val) => {
               setName(val);
               if (error) setError(null);
             }}
-            placeholder="Your full name"
+            placeholder={t.fullNamePlaceholder}
             placeholderTextColor={colors.muted}
-            style={styles.input}
+            style={[styles.input, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
             autoComplete="name"
           />
 
-          <Text style={[styles.label, { marginTop: 16 }]}>Phone</Text>
+          <Text style={[styles.label, { marginTop: 16 }]}>{t.phoneLabel}</Text>
           <TextInput
             value={phone}
             onChangeText={(val) => {
@@ -161,7 +182,7 @@ export default function BookingRequestScreen() {
             }}
             placeholder="+20 100 000 0000"
             placeholderTextColor={colors.muted}
-            style={styles.input}
+            style={[styles.input, { textAlign: textDirection === 'rtl' ? 'right' : 'left' }]}
             keyboardType="phone-pad"
             autoComplete="tel"
           />
@@ -169,13 +190,13 @@ export default function BookingRequestScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <Text style={styles.note}>
-            This is a request, not a confirmed booking. The venue will reply as soon as possible.
+            {t.bookingNote}
           </Text>
         </ScrollView>
 
         <View style={styles.footer}>
           <Pressable onPress={submit} style={styles.submit}>
-            <Text style={styles.submitText}>Send request</Text>
+            <Text style={styles.submitText}>{t.sendRequest}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

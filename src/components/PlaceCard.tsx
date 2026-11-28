@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { colors } from '@/src/constants/theme';
-import { formatPlacePrice, translations } from '@/src/constants/i18n';
+import { formatPlacePrice, getPlaceTypeLabel, translations } from '@/src/constants/i18n';
 import { Place } from '@/src/data/places';
 import { useBookings } from '@/src/store/BookingContext';
+import { AppText as Text } from '@/src/components/AppText';
 
 type Props = {
   place: Place;
@@ -25,7 +26,7 @@ export function PlaceCard({ place, variant = 'list' }: Props) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`View ${place.name}`}
+        accessibilityLabel={`${t.viewPlace} ${place.name}`}
         onPress={openDetails}
         style={styles.popularCard}
       >
@@ -50,7 +51,7 @@ export function PlaceCard({ place, variant = 'list' }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`View ${place.name}`}
+      accessibilityLabel={`${t.viewPlace} ${place.name}`}
       onPress={openDetails}
       style={styles.card}
     >
@@ -64,11 +65,20 @@ export function PlaceCard({ place, variant = 'list' }: Props) {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={saved ? `Remove ${place.name} from favorites` : `Save ${place.name}`}
+            accessibilityLabel={
+              saved
+                ? `${t.removeFromSaved}: ${place.name}`
+                : `${t.savePlace}: ${place.name}`
+            }
             hitSlop={10}
             onPress={(e) => {
               e.stopPropagation();
-              toggleFavorite(place.id);
+              toggleFavorite(place.id).catch((error: unknown) => {
+                Alert.alert(
+                  t.favoritesTitle,
+                  error instanceof Error ? error.message : t.apiActionFailed
+                );
+              });
             }}
             style={styles.heartButton}
           >
@@ -80,7 +90,7 @@ export function PlaceCard({ place, variant = 'list' }: Props) {
           </Pressable>
         </View>
         <Text style={styles.meta}>
-          {place.type} · {place.area} · {place.distance}
+          {getPlaceTypeLabel(place.type, t)} · {place.area} · {place.distance}
         </Text>
         <View style={styles.ratingRow}>
           <Ionicons name="star" size={14} color={colors.yellow} />
